@@ -18,8 +18,7 @@ typedef int pthread_spinlock_t;
 #endif
 
 static inline int pthread_spin_init(pthread_spinlock_t *lock, int pshared) {
-  __asm__ __volatile__ ("" ::: "memory");
-  *lock = 0;
+  __atomic_store_n(lock, 0, __ATOMIC_RELEASE);
   return 0;
 }
 
@@ -47,8 +46,7 @@ static inline int pthread_spin_trylock(pthread_spinlock_t *lock) {
 }
 
 static inline int pthread_spin_unlock(pthread_spinlock_t *lock) {
-  __asm__ __volatile__ ("" ::: "memory");
-  *lock = 0;
+  __atomic_store_n(lock, 0, __ATOMIC_RELEASE);
   return 0;
 }
 
