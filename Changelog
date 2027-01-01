@@ -1,3 +1,11 @@
+2027-01-01 Anton Adamansky  <adamansky@gmail.com>  [v1.8.0]
+  * build: Added Windows (MinGW-w64) support, including `libiowow.dll` shared library builds.
+  * Added Windows portability support: `iwu_strndup()`, `localtime_s()`, `fdatasync()`, `O_CLOEXEC`,
+    MinGW ANSI stdio format attributes (`IW_PRINTF_FORMAT`) and realtime condition variable waits on Windows.
+  * build: Fixed shared library artifact naming to `libiowow` on Windows (`libiowow.dll`, `libiowow.dll.a`).
+  * iwjsreg: Open binary registry files in binary mode on Windows; directory fsync is skipped on Windows.
+  * build: Updated the binn-c dependency to v0.2.1 with Windows support and added Windows build documentation.
+
 2026-12-24 Anton Adamansky  <adamansky@gmail.com>  [v1.7.4]
   * utils: Fixed locking semantics of the fallback `pthread_spin_lock_shim.h` used on platforms
     without native pthread spinlocks (e.g. ARM64 / Apple Silicon). `pthread_spin_unlock()` and
