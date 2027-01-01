@@ -45,6 +45,10 @@ set {
 set {
   CFLAGS_TESTS
   -DIW_STATIC
+  # The test harness uses setjmp for fatal assertions.
+  if { and { !defined { SYSTEM_EMSCRIPTEN } !contains { ${CC} clang } }
+    -Wno-clobbered
+  }
   ..@@{ ${PKGCONF} --cflags --static libbinnc }
   ..${CFLAGS}
 }

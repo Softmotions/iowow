@@ -1,7 +1,6 @@
+// Insert two distinct four-byte keys containing zero bytes with no overwrite.
+#include "basedefs.h"
 #include "iwkv.h"
-#include "iwlog.h"
-#include "iwutils.h"
-#include "iwcfg.h"
 #include "iwtests.h"
 
 int init_suite(void) {
@@ -14,12 +13,12 @@ static void iwkv_test9_1(void) {
     .path = "iwkv_test9_1.db",
     .oflags = IWKV_TRUNC
   };
-  struct iwkv *kv = NULL;
+  struct iwkv *kv = 0;
   iwrc rc = iwkv_open(&opts, &kv);
-  assert(rc == 0);
-  struct iwdb *db = NULL;
+  IW_TEST_ASSERT_EQUAL_FATAL(rc, 0);
+  struct iwdb *db = 0;
   rc = iwkv_db(kv, 1, 0, &db);
-  assert(rc == 0);
+  IW_TEST_ASSERT_EQUAL_FATAL(rc, 0);
 
   {
     unsigned char ip1[4] = { 1, 0, 142, 235 };
@@ -54,4 +53,3 @@ static const struct iw_test_case cases[] = {
 int main(int argc, char *argv[]) {
   return iw_test_run(argc, argv, IW_TEST_SUITE("iwkv_test9", cases, init_suite, 0));
 }
-

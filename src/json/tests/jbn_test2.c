@@ -1,13 +1,14 @@
 // JSON pointers, JSON Patch and JSON Merge Patch tests for the DOM tree API.
 #include "iwlog.h"
 #include "iwxstr.h"
-#include "iwutils.h"
+#include "basedefs.h"
+#include "iwjbn.h"
+#include "iowow.h"
 #include "iwpool.h"
 
 #include "iwjson.h"
 
 #include <stdlib.h>
-#include <string.h>
 #include "iwtests.h"
 
 int init_suite(void) {
@@ -135,7 +136,6 @@ static void _patch_basic(struct jbl_node *root, struct iwpool *pool) {
 
   // Add with creation of intermediate objects
   apply_patch(root, "[{\"op\":\"add_create\",\"path\":\"/x/y/z\",\"value\":true}]", pool);
-  iwrc rc = 0;
   struct jbl_node *v;
   IW_TEST_ASSERT_EQUAL_FATAL(jbn_at(root, "/x/y/z", &v), 0);
   IW_TEST_ASSERT_EQUAL(v->type, JBV_BOOL);
