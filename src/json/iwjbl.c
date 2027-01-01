@@ -29,6 +29,7 @@
 #include "iwjbn.h"
 #include "iwconv.h"
 #include "iwxstr.h"
+#include "iwutils.h"
 #include "iwjson_internal.h"
 
 #include <stdarg.h>
@@ -827,7 +828,7 @@ static iwrc _jbl_create_node(
       n->key = iwpool_strndup(ctx->pool, key, klidx, &rc);
       RCGO(rc, finish);
     } else {
-      RCB(finish, n->key = strndup(key, klidx));
+      RCB(finish, n->key = iwu_strndup(key, klidx));
     }
   }
   n->klidx = klidx;
@@ -849,7 +850,7 @@ static iwrc _jbl_create_node(
         n->vptr = iwpool_strndup(ctx->pool, v.buf, v.size, &rc);
         RCGO(rc, finish);
       } else {
-        RCB(finish, n->vptr = strndup(v.buf, v.size));
+        RCB(finish, n->vptr = iwu_strndup(v.buf, v.size));
       }
       break;
     }

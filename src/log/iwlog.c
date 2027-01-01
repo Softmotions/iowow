@@ -378,7 +378,11 @@ static iwrc _default_logfn(
 
 #ifndef IW_ANDROID_LOG
   // cppcheck-suppress portability
+#ifdef _WIN32
+  localtime_s(&timeinfo, &ts_sec);
+#else
   localtime_r(&ts_sec, &timeinfo);
+#endif
 
   sz = strftime(tbuf, TBUF_SZ, "%d %b %H:%M:%S", &timeinfo);
   if (sz == 0) {

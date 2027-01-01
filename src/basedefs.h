@@ -75,6 +75,14 @@
 #define IW_INLINE static inline
 #endif
 
+#if defined(__clang__)
+#define IW_PRINTF_FORMAT __printf__
+#elif defined(_WIN32) && (defined(_UCRT) || defined(__USE_MINGW_ANSI_STDIO))
+#define IW_PRINTF_FORMAT __gnu_printf__
+#else
+#define IW_PRINTF_FORMAT __printf__
+#endif
+
 #if defined(_MSC_VER)
 #define IW_NOINLINE __declspec(noinline)
 #elif defined(__has_attribute)
@@ -127,7 +135,13 @@
 #define IW_ARR_CONST  const
 
 #ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
 #include <windows.h>
+#ifndef O_CLOEXEC
+#define O_CLOEXEC 0
+#endif
 #define INVALIDHANDLE(h__) \
         (((h__) == INVALID_HANDLE_VALUE) || (h__) == NULL)
 #else

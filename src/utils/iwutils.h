@@ -38,6 +38,7 @@
 #include <assert.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 IW_EXTERN_C_START;
@@ -514,6 +515,21 @@ static inline size_t iwu_strnlen(const char *s, size_t maxlen) {
   size_t i;
   for (i = 0; i < maxlen && s[i]; ++i) ;
   return i;
+}
+
+/**
+ * @brief Duplicates at most maxlen bytes of s into a newly allocated NUL terminated string.
+ *
+ * Portable replacement of the POSIX strndup() which is missing on Windows.
+ */
+static inline char* iwu_strndup(const char *s, size_t maxlen) {
+  size_t len = iwu_strnlen(s, maxlen);
+  char *r = malloc(len + 1);
+  if (r) {
+    memcpy(r, s, len);
+    r[len] = '\0';
+  }
+  return r;
 }
 
 /**

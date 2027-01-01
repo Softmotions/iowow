@@ -125,7 +125,9 @@ IW_EXPORT char* iwpool_strndup2(struct iwpool *pool, const char *str, size_t len
  * @param ...
  * @return Pointer to resulted string of `zero` if operation is failed.
  */
-IW_EXPORT char* iwpool_printf(struct iwpool *pool, const char *format, ...) __attribute__((format(__printf__, 2, 3)));
+IW_EXPORT char* iwpool_printf(
+  struct iwpool *pool, const char *format,
+  ...) __attribute__((format(IW_PRINTF_FORMAT, 2, 3)));
 
 IW_EXPORT char* iwpool_printf_va(struct iwpool *pool, const char *format, va_list va);
 
@@ -136,9 +138,9 @@ IW_EXPORT const char** iwpool_split_string(
 IW_EXPORT const char** iwpool_printf_split(
   struct iwpool *pool,
   const char *split_chars, bool ignore_whitespace,
-  const char *format, ...) __attribute__((format(__printf__, 4, 5)));
+  const char *format, ...) __attribute__((format(IW_PRINTF_FORMAT, 4, 5)));
 
-IW_EXPORT const char** iwpool_copy_cstring_array(const char** v, struct iwpool *pool);
+IW_EXPORT const char** iwpool_copy_cstring_array(const char **v, struct iwpool *pool);
 
 /**
  * Increments an internal reference count.

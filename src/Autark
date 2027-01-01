@@ -105,21 +105,21 @@ run {
 install { ${INSTALL_LIB_DIR} ${LIBIOWOW_A} }
 
 if { ${IOWOW_BUILD_SHARED_LIBS}
-  if {!defined {SYSTEM_DARWIN}
+  if { defined { SYSTEM_WINDOWS }
     set {
       LIBIOWOW_SO_BASE
-      libiowow.so
+      libiowow.dll
     }
     set {
       LIBIOWOW_SO_BIN
-      ^{${LIBIOWOW_SO_BASE} . ${META_VERSION}}
+      ${LIBIOWOW_SO_BASE}
     }
     set {
-      LIBIOWOW_SO_NAME
-      ^{${LIBIOWOW_SO_BASE} . ${META_VERSION_MAJOR}}
+      LIBIOWOW_IMPLIB
+      libiowow.dll.a
     }
     run {
-      exec { ${CC} -shared -o ${LIBIOWOW_SO_BIN} ${CC_OBJS} ${LDFLAGS} }
+      exec { ${CC} -shared -Wl,--out-implib=libiowow.dll.a -o ${LIBIOWOW_SO_BIN} ${CC_OBJS} ${LDFLAGS} }
       if { ${STRIP_CMD}
         exec { ${STRIP_CMD} ${LIBIOWOW_SO_BIN} }
       }
@@ -128,49 +128,78 @@ if { ${IOWOW_BUILD_SHARED_LIBS}
       }
       produces {
         ${LIBIOWOW_SO_BIN}
+        ${LIBIOWOW_IMPLIB}
       }
     }
+    install { ${INSTALL_LIB_DIR} ${LIBIOWOW_SO_BIN} ${LIBIOWOW_IMPLIB} }
   } else {
-    set {
-      LIBIOWOW_SO_BASE
-      libiowow.dylib
-    }
-    set {
-      LIBIOWOW_SO_BIN
-      ^{libiowow. ${META_VERSION} .dylib}
-    }
-    set {
-      LIBIOWOW_SO_NAME
-      ^{libiowow. ${META_VERSION_MAJOR} .dylib}
+    if {!defined {SYSTEM_DARWIN}
+      set {
+        LIBIOWOW_SO_BASE
+        libiowow.so
+      }
+      set {
+        LIBIOWOW_SO_BIN
+        ^{${LIBIOWOW_SO_BASE} . ${META_VERSION}}
+      }
+      set {
+        LIBIOWOW_SO_NAME
+        ^{${LIBIOWOW_SO_BASE} . ${META_VERSION_MAJOR}}
+      }
+      run {
+        exec { ${CC} -shared -o ${LIBIOWOW_SO_BIN} ${CC_OBJS} ${LDFLAGS} }
+        if { ${STRIP_CMD}
+          exec { ${STRIP_CMD} ${LIBIOWOW_SO_BIN} }
+        }
+        consumes {
+          ${CC_OBJS}
+        }
+        produces {
+          ${LIBIOWOW_SO_BIN}
+        }
+      }
+    } else {
+      set {
+        LIBIOWOW_SO_BASE
+        libiowow.dylib
+      }
+      set {
+        LIBIOWOW_SO_BIN
+        ^{libiowow. ${META_VERSION} .dylib}
+      }
+      set {
+        LIBIOWOW_SO_NAME
+        ^{libiowow. ${META_VERSION_MAJOR} .dylib}
+      }
+      run {
+        exec { ${CC} -dynamiclib
+          -install_name ^{@rpath/ ${LIBIOWOW_SO_BIN}}
+          -compatibility_version ${META_VERSION_MAJOR}
+          -current_version ${META_VERSION}
+          -o ${LIBIOWOW_SO_BIN}
+          ${CC_OBJS}
+          ${LDFLAGS}
+        }
+        if { ${STRIP_CMD}
+          exec { ${STRIP_CMD} ${LIBIOWOW_SO_BIN} }
+        }
+        consumes {
+          ${CC_OBJS}
+        }
+        produces {
+          ${LIBIOWOW_SO_BIN}
+        }
+      }
     }
     run {
-      exec { ${CC} -dynamiclib
-        -install_name ^{@rpath/ ${LIBIOWOW_SO_BIN}}
-        -compatibility_version ${META_VERSION_MAJOR}
-        -current_version ${META_VERSION}
-        -o ${LIBIOWOW_SO_BIN}
-        ${CC_OBJS}
-        ${LDFLAGS}
-      }
-      if { ${STRIP_CMD}
-        exec { ${STRIP_CMD} ${LIBIOWOW_SO_BIN} }
-      }
+      exec { ln -sf ${LIBIOWOW_SO_BIN} ${LIBIOWOW_SO_NAME} }
+      exec { ln -sf ${LIBIOWOW_SO_BIN} ${LIBIOWOW_SO_BASE} }
       consumes {
-        ${CC_OBJS}
-      }
-      produces {
         ${LIBIOWOW_SO_BIN}
       }
     }
+    install { ${INSTALL_LIB_DIR} ${LIBIOWOW_SO_BIN} ${LIBIOWOW_SO_NAME} ${LIBIOWOW_SO_BASE} }
   }
-  run {
-    exec { ln -sf ${LIBIOWOW_SO_BIN} ${LIBIOWOW_SO_NAME} }
-    exec { ln -sf ${LIBIOWOW_SO_BIN} ${LIBIOWOW_SO_BASE} }
-    consumes {
-      ${LIBIOWOW_SO_BIN}
-    }
-  }
-  install { ${INSTALL_LIB_DIR} ${LIBIOWOW_SO_BIN} ${LIBIOWOW_SO_NAME} ${LIBIOWOW_SO_BASE} }
 }
 
 install { ${INSTALL_PKGCONFIG_DIR} libiowow.pc }

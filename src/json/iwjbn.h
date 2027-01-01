@@ -249,13 +249,12 @@ IW_EXPORT iwrc jbn_from_js(const char *json, struct jbl_node **node, struct iwpo
  */
 IW_EXPORT iwrc jbn_from_json_printf(
   struct jbl_node **node, struct iwpool *pool, const char *format,
-  ...) __attribute__((format(__printf__, 3, 4)));
+  ...) __attribute__((format(IW_PRINTF_FORMAT, 3, 4)));
 
 /**
  * @brief `va_list` variant of jbn_from_json_printf().
  */
-IW_EXPORT iwrc jbn_from_json_printf_va(
-  struct jbl_node **node, struct iwpool *pool, const char *format, va_list va);
+IW_EXPORT iwrc jbn_from_json_printf_va(struct jbl_node **node, struct iwpool *pool, const char *format, va_list va);
 
 /**
  * @brief Finds a node in the tree `node` pointed by the rfc6901 JSON pointer `path`.
@@ -716,8 +715,7 @@ IW_EXPORT iwrc jbn_merge_patch_from_json(struct jbl_node *root, const char *patc
  * @param val   Merge patch value. May be zero.
  * @param pool  Allocation pool. Optional.
  */
-IW_EXPORT iwrc jbn_merge_patch_path(
-  struct jbl_node *root, const char *path, struct jbl_node *val, struct iwpool *pool);
+IW_EXPORT iwrc jbn_merge_patch_path(struct jbl_node *root, const char *path, struct jbl_node *val, struct iwpool *pool);
 
 /**
  * @brief Creates a JSON object tree that nests `val` under the `path`.

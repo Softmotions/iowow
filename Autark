@@ -67,11 +67,15 @@ if { ${IWKV_RUN_PERF}
 if { eq { ${BUILD_TYPE} Release }
   if { defined { SYSTEM_DARWIN }
     set {
-      STRIP_CMD strip -S
+      STRIP_CMD
+      ${TOOLCHAIN_STRIP strip}
+      -S
     }
   } else {
     set {
-      STRIP_CMD strip --strip-debug
+      STRIP_CMD
+      ${TOOLCHAIN_STRIP strip}
+      --strip-debug
     }
   }
 }
@@ -142,6 +146,11 @@ set {
   if { defined { SYSTEM_DARWIN }
     -D_DARWIN_C_SOURCE
   }
+  if { defined { SYSTEM_WINDOWS }
+    -D__USE_MINGW_ANSI_STDIO
+    -Wno-pedantic-ms-format
+    -DWIN32_LEAN_AND_MEAN
+  }
   -D_DEFAULT_SOURCE
   -D_LARGEFILE_SOURCE
   -D_FILE_OFFSET_BITS=64
@@ -177,5 +186,6 @@ install-sources {
   build.sh
   uncrustify.cfg
   binnc.autark
+  toolchains/
   src/
 }

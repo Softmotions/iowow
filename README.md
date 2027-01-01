@@ -31,7 +31,7 @@ IOWOW — `C11` utility library and persistent key/value storage engine
 
 # Prerequisites
 
-* Linux, macOS or FreeBSD
+* Linux, macOS, FreeBSD or Windows (MinGW-w64)
 * gcc or clang compiler (clang is preferred since allows code blocks API provided by this project)
 * pkgconf or pkg-config
 
@@ -46,6 +46,43 @@ IOWOW — `C11` utility library and persistent key/value storage engine
 ```sh
 ./build.sh --prefix=$HOME/.local
 ```
+
+## Windows (MinGW-w64)
+
+Windows builds use MinGW-w64 (GCC or clang) with winpthreads; no other external
+dependency is required.
+
+### Native build (MSYS2 / MinGW64 shell)
+
+Install the MinGW-w64 toolchain in an MSYS2 MINGW64 shell and build with GCC:
+
+```sh
+pacman -S --needed mingw-w64-x86_64-gcc mingw-w64-x86_64-pkgconf unzip curl
+CC=gcc ./build.sh
+```
+
+Install with `./build.sh --prefix=C:/iowow` (the prefix path should use an
+MSYS2 path such as `/mingw64` or a Windows path accepted by the toolchain).
+
+### Cross compilation from Linux
+
+With the `x86_64-w64-mingw32` toolchain installed (for example
+`gcc-mingw-w64-x86-64` and `binutils-mingw-w64-x86-64` on Debian/Ubuntu):
+
+```sh
+./build.sh --toolchain=toolchains/windows-x86_64.autark -H autark-cache/windows-x86_64
+```
+
+Add `IOWOW_BUILD_SHARED_LIBS=1` to build `libiowow.dll` together with its
+import library `libiowow.dll.a`:
+
+```sh
+IOWOW_BUILD_SHARED_LIBS=1 ./build.sh \
+  --toolchain=toolchains/windows-x86_64.autark -H autark-cache/windows-x86_64
+```
+
+The toolchain descriptor can be extended with `runner { wine }` to let Autark
+run target probes on the build host.
 
 # Tests
 

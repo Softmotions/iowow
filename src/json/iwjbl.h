@@ -106,7 +106,7 @@ IW_EXPORT iwrc jbl_from_json(struct jbl **jblp, const char *jsonstr);
  */
 IW_EXPORT iwrc jbl_from_json_printf(
   struct jbl **jblp, const char *format,
-  ...) __attribute__((format(__printf__, 2, 3)));
+  ...) __attribute__((format(IW_PRINTF_FORMAT, 2, 3)));
 
 /**
  * @brief `va_list` variant of jbl_from_json_printf().
@@ -196,7 +196,7 @@ IW_EXPORT iwrc jbl_set_string(struct jbl *jbl, const char *key, const char *v);
  */
 IW_EXPORT iwrc jbl_set_string_printf(
   struct jbl *jbl, const char *key, const char *format,
-  ...) __attribute__((format(__printf__, 3, 4)));
+  ...) __attribute__((format(IW_PRINTF_FORMAT, 3, 4)));
 
 /**
  * @brief Sets a boolean property value of the object document,

@@ -2,6 +2,7 @@
 #include "iwjbn.h"
 #include "iwjbl.h"
 #include "iwconv.h"
+#include "iwutils.h"
 #include "iwjson_internal.h"
 #include "utf8proc.h"
 
@@ -489,8 +490,8 @@ static const char* _jbl_parse_value(
           return 0;
         }
         const bool jsfloat = ctx->js
-                             && ((*p == '.')
-                                 || ((*p == '-') && (*(p + 1) == '.'))); // A js float without an integer part
+                             && (  (*p == '.')
+                                || ((*p == '-') && (*(p + 1) == '.')));  // A js float without an integer part
         char *pe;
         errno = 0;
         node->vi64 = strtoll(p, &pe, ctx->js ? 0 : 10);
@@ -602,7 +603,7 @@ iwrc jbl_fstream_json_printer(const char *data, int size, char ch, int count, vo
     // Do not put a user defined count on the stack, write it in fixed chunks
     char cbuf[64];
     memset(cbuf, ch, sizeof(cbuf));
-    for (int left = count; left > 0;) {
+    for (int left = count; left > 0; ) {
       int chunk = MIN(left, (int) sizeof(cbuf));
       if (fwrite(cbuf, 1, chunk, file) != (size_t) chunk) {
         return iwrc_set_errno(IW_ERROR_IO_ERRNO, errno);
@@ -809,14 +810,14 @@ static struct jbl_node* _jbl_clone_node_struct(struct jbl_node *src, struct iwpo
   n->flags = src->flags;
 
   if (src->key) {
-    n->key = pool ? iwpool_strndup2(pool, src->key, src->klidx) : strndup(src->key, src->klidx);
+    n->key = pool ? iwpool_strndup2(pool, src->key, src->klidx) : iwu_strndup(src->key, src->klidx);
     if (!n->key) {
       goto error;
     }
   }
   switch (src->type) {
     case JBV_STR: {
-      n->vptr = pool ? iwpool_strndup2(pool, src->vptr, src->vsize) : strndup(src->vptr, src->vsize);
+      n->vptr = pool ? iwpool_strndup2(pool, src->vptr, src->vsize) : iwu_strndup(src->vptr, src->vsize);
       if (!n->vptr) {
         goto error;
       }
@@ -961,7 +962,8 @@ static iwrc _jbl_parse(const char *json, struct jbl_node **node, struct iwpool *
   _jbl_skip_bom(&ctx);
   const char *end = _jbl_parse_value(&ctx, 0, 0, 0, 0, ctx.buf);
   if (!ctx.rc) {
-    for ( ; *end && IS_WHITESPACE(*end); ++end) { }
+    for ( ; *end && IS_WHITESPACE(*end); ++end) {
+    }
     if (*end) { // Only whitespace is allowed after the document
       ctx.rc = JBL_ERROR_PARSE_JSON;
     }

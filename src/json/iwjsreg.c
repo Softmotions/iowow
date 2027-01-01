@@ -14,7 +14,10 @@
 #include <string.h>
 #include <stdlib.h>
 
-#ifdef __APPLE__
+#ifdef _WIN32
+#include <io.h>
+#define fdatasync _commit
+#elif defined(__APPLE__)
 #define fdatasync fsync
 #endif
 
@@ -187,6 +190,10 @@ finish:
 
 // Flush the directory entry produced by the atomic rename.
 static iwrc _sync_dir(const char *path) {
+#ifdef _WIN32
+  (void) path;
+  return 0; // Directory fsync() is not supported on Windows
+#else
   char *dir = strdup(path);
   if (!dir) {
     return iwrc_set_errno(IW_ERROR_ALLOC, errno);
@@ -234,13 +241,14 @@ static iwrc _sync_dir(const char *path) {
   }
   free(dir);
   return rc;
+#endif
 }
 
 /** Rejects modifications of a read-only registry. */
-#define _IWJSREG_CHECK_WRITABLE(reg_) do {                     \
-          if ((reg_)->flags & IWJSREG_READONLY) {              \
-            return IW_ERROR_READONLY;                          \
-          }                                                    \
+#define _IWJSREG_CHECK_WRITABLE(reg_) do {        \
+          if ((reg_)->flags & IWJSREG_READONLY) { \
+            return IW_ERROR_READONLY;             \
+          }                                       \
 } while (0)
 
 struct _serialize_ctx {
@@ -282,15 +290,13 @@ iwrc iwjsreg_sync(struct iwjsreg *reg) {
     return rc;
   }
 
-  file = fopen(reg->path_tmp, "w");
+  file = fopen(reg->path_tmp, (reg->flags & IWJSREG_FORMAT_BINARY) ? "wb" : "w");
   if (!file) {
     rc = iwrc_set_errno(IW_ERROR_ERRNO, errno);
     goto finish;
   }
 
   if (reg->flags & IWJSREG_FORMAT_BINARY) {
-    void *buf;
-    size_t bufsz;
     RCC(rc, finish, jbl_from_node(&jbl, reg->root));
     jbl_serialize(jbl, _file_serialize_consumer, &(struct _serialize_ctx) { .file = file, .rcp = &rc });
     RCGO(rc, finish);

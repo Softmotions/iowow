@@ -43,13 +43,13 @@ IW_EXPORT struct iwxstr* iwxstr_create(size_t siz);
 #define iwxstr_new  iwxstr_create_empty
 #define iwxstr_new2 iwxstr_create
 
-IW_EXPORT struct iwxstr*iwxstr_new_printf(const char *format, ...) __attribute__((format(__printf__, 1, 2)));
+IW_EXPORT struct iwxstr*iwxstr_new_printf(const char *format, ...) __attribute__((format(IW_PRINTF_FORMAT, 1, 2)));
 
 IW_EXPORT struct iwxstr* iwxstr_clone(const struct iwxstr *xstr);
 
 #define iwxstr_new_clone iwxstr_clone
 
-IW_EXPORT IW_ALLOC char* iwxstr_printf_alloc(const char *format, ...) __attribute__((format(__printf__, 1, 2)));
+IW_EXPORT IW_ALLOC char* iwxstr_printf_alloc(const char *format, ...) __attribute__((format(IW_PRINTF_FORMAT, 1, 2)));
 
 IW_EXPORT struct iwxstr* iwxstr_wrap(char *buf, size_t size, size_t asize);
 
@@ -65,7 +65,9 @@ IW_EXPORT iwrc iwxstr_unshift(struct iwxstr *xstr, const void *buf, size_t size)
 
 IW_EXPORT iwrc iwxstr_printf_va(struct iwxstr *xstr, const char *format, va_list va);
 
-IW_EXPORT iwrc iwxstr_printf(struct iwxstr *xstr, const char *format, ...) __attribute__((format(__printf__, 2, 3)));
+IW_EXPORT iwrc iwxstr_printf(
+  struct iwxstr *xstr, const char *format,
+  ...) __attribute__((format(IW_PRINTF_FORMAT, 2, 3)));
 
 IW_EXPORT void iwxstr_shift(struct iwxstr *xstr, size_t shift_size);
 
@@ -77,7 +79,7 @@ IW_EXPORT iwrc iwxstr_insert_vaprintf(struct iwxstr *xstr, size_t pos, const cha
 
 IW_EXPORT iwrc iwxstr_insert_printf(
   struct iwxstr *xstr, size_t pos, const char *format,
-  ...) __attribute__((format(__printf__, 3, 4)));
+  ...) __attribute__((format(IW_PRINTF_FORMAT, 3, 4)));
 
 IW_EXPORT char* iwxstr_ptr(struct iwxstr *xstr);
 

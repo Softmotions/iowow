@@ -165,7 +165,7 @@ IW_EXPORT long double iw_strtold_c(const char *str, char **end);
  *         value on an output error.
  */
 IW_EXPORT int iw_snprintf_c(char *buf, size_t size, const char *format, ...)
-  __attribute__((format(__printf__, 3, 4)));
+__attribute__((format(IW_PRINTF_FORMAT, 3, 4)));
 
 /**
  * @brief Converts the whole `v` string to `long int`.

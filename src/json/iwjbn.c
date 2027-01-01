@@ -27,6 +27,7 @@
 #include "iwlog.h"
 #include "iwjbn.h"
 #include "iwconv.h"
+#include "iwutils.h"
 #include "iwjson_internal.h"
 
 #include <stdarg.h>
@@ -45,8 +46,8 @@
  */
 struct jbl_patch_ext {
   const struct jbl_patch *p;    /**< Original patch operation. */
-  struct jbl_ptr *path;         /**< Pre-parsed target path. */
-  struct jbl_ptr *from;         /**< Pre-parsed source path of `JBP_COPY`, `JBP_MOVE` and `JBP_SWAP`. */
+  struct jbl_ptr  *path;        /**< Pre-parsed target path. */
+  struct jbl_ptr  *from;        /**< Pre-parsed source path of `JBP_COPY`, `JBP_MOVE` and `JBP_SWAP`. */
   struct jbl_node *value;       /**< Resolved operation value: `p->vnode` or the parsed `p->vjson`. */
 };
 
@@ -728,7 +729,7 @@ iwrc jbn_add_item_str(
       n->vptr = iwpool_strndup(pool, val, vlen, &rc);
       RCGO(rc, finish);
     } else {
-      RCB(finish, n->vptr = strndup(val, vlen));
+      RCB(finish, n->vptr = iwu_strndup(val, vlen));
     }
     n->vsize = vlen;
   }
@@ -1299,7 +1300,7 @@ static bool _jbl_ptr_is_index(const char *s) {
   if (!*s) {
     return false;
   }
-  for (; *s; ++s) {
+  for ( ; *s; ++s) {
     if (*s < '0' || *s > '9') {
       return false;
     }

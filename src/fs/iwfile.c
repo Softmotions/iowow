@@ -27,6 +27,7 @@
 #include "iwcfg.h"
 #include "log/iwlog.h"
 #include "platform/iwp.h"
+#include "utils/iwutils.h"
 #include "iwfile.h"
 
 #include <fcntl.h>
@@ -34,11 +35,6 @@
 
 #ifndef O_CLOEXEC
 #define O_CLOEXEC 0
-#endif
-
-#ifdef _WIN32
-#include <libiberty/libiberty.h>
-#define strndup xstrndup
 #endif
 
 struct iwfs_file_impl {
@@ -202,7 +198,7 @@ iwrc iwfs_file_open(struct iwfs_file *f, const struct iwfs_file_opts *_opts) {
       goto finish;
     }
   } else {
-    opts->path = strndup(_opts->path, MAXPATHLEN);
+    opts->path = iwu_strndup(_opts->path, MAXPATHLEN);
     if (!opts->path) {
       rc = iwrc_set_errno(IW_ERROR_ALLOC, errno);
       goto finish;
