@@ -1,3 +1,9 @@
+2027-01-01 Anton Adamansky  <adamansky@gmail.com>  [v1.8.2]
+  * Added a static Emscripten wasm32 build with portable Node.js tests and full long double formatting.
+  * Fixed JSON scalar copies on targets with 32-bit pointers and 8-byte alignment.
+  * Updated binn-c to v0.2.3 and enabled builds from source archives outside Git.
+  * Set the ELF SONAME to the installed major-version symlink.
+
 2027-01-01 Anton Adamansky  <adamansky@gmail.com>  [v1.8.1]
   * Fixed Windows numeric conversions and formatting: C99 special forms, long double precision and
     locale-independent decimal separators in `iw_strtod_c()`, `iw_strtold_c()` and `iw_snprintf_c()`.
