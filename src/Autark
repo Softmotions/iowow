@@ -7,7 +7,10 @@ check {
 set {
   LDFLAGS_PKGCONF
   -lm
-  if { defined { PTHREAD_LFLAG }
+  if { defined { SYSTEM_EMSCRIPTEN }
+    -sPRINTF_LONG_DOUBLE
+  }
+  if { and { defined { PTHREAD_LFLAG } !defined { SYSTEM_EMSCRIPTEN } }
     ${PTHREAD_LFLAG}
   }
   if { defined { SYSTEM_ANDROID }
@@ -32,6 +35,9 @@ set {
 set {
   LDFLAGS_TEST
   ${LIBIOWOW_A}
+  if { defined { SYSTEM_EMSCRIPTEN }
+    -sENVIRONMENT=node -sEXIT_RUNTIME=1 -sALLOW_MEMORY_GROWTH -sSTACK_SIZE=1048576
+  }
   ..@@{ ${PKGCONF} --libs --static libbinnc }
   ..${LDFLAGS}
 }
@@ -147,7 +153,7 @@ if { ${IOWOW_BUILD_SHARED_LIBS}
         ^{${LIBIOWOW_SO_BASE} . ${META_VERSION_MAJOR}}
       }
       run {
-        exec { ${CC} -shared -o ${LIBIOWOW_SO_BIN} ${CC_OBJS} ${LDFLAGS} }
+        exec { ${CC} -shared ^{-Wl,-soname, ${LIBIOWOW_SO_NAME}} -o ${LIBIOWOW_SO_BIN} ${CC_OBJS} ${LDFLAGS} }
         if { ${STRIP_CMD}
           exec { ${STRIP_CMD} ${LIBIOWOW_SO_BIN} }
         }

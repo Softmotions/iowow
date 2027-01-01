@@ -44,14 +44,16 @@
  * @see iwjbl.h, iwjson.h
  */
 
+#ifndef IWJSON_H
 #include "iwjson.h"
+#endif
 #include "iwxstr.h"
 #include <stdarg.h>
 
 IW_EXTERN_C_START;
 
 /**
- * @brief JSON value with the same memory layout as the value part of `struct jbl_node`.
+ * @brief Scalar value of a `struct jbl_node` without its tree links.
  *
  * Used to assign/patch a JSON scalar value of a `struct jbl_node` without touching its
  * tree links (`next`, `prev`, `parent`, `key`).

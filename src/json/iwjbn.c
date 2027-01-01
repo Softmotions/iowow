@@ -24,13 +24,21 @@
  * SOFTWARE.
  *************************************************************************************************/
 
+#include "basedefs.h"
+#include "iwpool.h"
+#include "iwxstr.h"
 #include "iwlog.h"
+#include "iwjson.h"
 #include "iwjbn.h"
 #include "iwconv.h"
 #include "iwutils.h"
 #include "iwjson_internal.h"
 
 #include <stdarg.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <locale.h> // IWYU pragma: keep
 #include <errno.h>
 #include <assert.h>
 #include <float.h>
@@ -57,12 +65,16 @@ static int _jbl_compare_nodes(struct jbl_node *n1, struct jbl_node *n2, iwrc *rc
 //--- Values
 
 void jbl_node_as_plain_value(const struct jbl_node *n, struct jbl_plain_value *v) {
-  memset(v, 0, sizeof(*v));
-  memcpy(v, (char*) n + offsetof(struct jbl_node, vsize), sizeof(*n) - offsetof(struct jbl_node, vsize));
+  // Padding before the value union can differ on 32-bit targets.
+  v->vsize = n->vsize;
+  v->type = n->type;
+  memcpy(&v->vi64, &n->vi64, sizeof(v->vi64));
 }
 
 void jbl_plain_value_set_node(const struct jbl_plain_value *v, struct jbl_node *n) {
-  memcpy((char*) n + offsetof(struct jbl_node, vsize), v, sizeof(*v));
+  n->vsize = v->vsize;
+  n->type = v->type;
+  memcpy(&n->vi64, &v->vi64, sizeof(n->vi64));
 }
 
 //--- Formatting
@@ -156,15 +168,14 @@ iwrc jbn_from_json_printf_va(struct jbl_node **node, struct iwpool *pool, const 
   iwrc rc = 0;
   va_list cva;
   va_copy(cva, va);
-  int size = _jbl_printf_estimate_size(format, va);
+  int size = _jbl_printf_estimate_size(format, cva);
+  va_end(cva);
   if (size < 0) {
-    va_end(cva);
     return IW_ERROR_INVALID_ARGS;
   }
   char *buf = malloc(size);
   RCGA(buf, finish);
-  vsnprintf(buf, size, format, cva);
-  va_end(cva);
+  vsnprintf(buf, size, format, va);
   rc = jbn_from_json(buf, node, pool);
 finish:
   free(buf);
@@ -1030,7 +1041,6 @@ iwrc jbn_copy_path(
 
   rc = jbn_at(target, target_path, &n1);
   if (rc == JBL_ERROR_PATH_NOTFOUND) {
-    rc = 0;
     op = JBP_ADD_CREATE;
   }
   struct jbl_patch p[] = {
@@ -1168,12 +1178,12 @@ struct jbl_node* jbn_detach(struct jbl_node *target, const char *path) {
 static int _jbl_cmp_node_keys(const void *o1, const void *o2) {
   struct jbl_node *n1 = *((struct jbl_node**) o1);
   struct jbl_node *n2 = *((struct jbl_node**) o2);
-  if (!n1 && !n2) {
-    return 0;
+  if (!n1 || !n2) {
+    return (n1 != 0) - (n2 != 0);
   }
-  if (!n2 || (n1->klidx > n2->klidx)) {
+  if (n1->klidx > n2->klidx) {
     return 1;
-  } else if (!n1 || (n1->klidx < n2->klidx)) {
+  } else if (n1->klidx < n2->klidx) {
     return -1;
   }
   return strncmp(n1->key, n2->key, n1->klidx);
@@ -1309,6 +1319,9 @@ static bool _jbl_ptr_is_index(const char *s) {
 }
 
 static iwrc _jbl_target_apply_patch(struct jbl_node *target, const struct jbl_patch_ext *ex, struct iwpool *pool) {
+  if (!target) {
+    return JBL_ERROR_PATCH_TARGET_INVALID;
+  }
   struct jbl_node *ntmp = 0;
   jbp_patch_t op = ex->p->op;
   struct jbl_ptr *path = ex->path;
@@ -1867,6 +1880,7 @@ iwrc jbn_int_value(struct jbl_node *n, int64_t *out) {
 
 //--- Error codes
 
+// NOLINTNEXTLINE(misc-include-cleaner) glibc declares locale_t in a private header.
 static const char* _jbl_ecodefn(locale_t locale, uint32_t ecode) {
   if (!((ecode > _JBL_ERROR_START) && (ecode < _JBL_ERROR_END))) {
     return 0;

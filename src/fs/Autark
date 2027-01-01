@@ -26,6 +26,6 @@ set {
   -I SS{}
 }
 
-if { ${IOWOW_BUILD_TESTS}
+if { and { ${IOWOW_BUILD_TESTS} !defined { SYSTEM_EMSCRIPTEN } }
   include { tests/Autark }
 }

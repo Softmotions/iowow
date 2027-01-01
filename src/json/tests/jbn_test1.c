@@ -1,14 +1,19 @@
 // DOM tree (`struct jbl_node`) core API tests.
-#include "iwlog.h"
-#include "iwxstr.h"
-#include "iwutils.h"
-#include "iwpool.h"
-
+#include "basedefs.h"
+#include "iowow.h"
+#include "iwjbn.h"
 #include "iwjson.h"
+#include "iwlog.h"
+#include "iwpool.h"
+#include "iwtests.h"
+#include "iwxstr.h"
 
+#include <binnc.h>
+#include <math.h> // IWYU pragma: keep
+#include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "iwtests.h"
 
 int init_suite(void) {
   int rc = iw_init();
@@ -68,14 +73,18 @@ static void jbn_test1_values(void) {
 
   // Plain value copy: only the value part is transferred
   IW_TEST_ASSERT_EQUAL_FATAL(jbn_at(n, "/f", &v), 0);
-  struct jbl_plain_value pv;
-  jbl_node_as_plain_value(v, &pv);
-  IW_TEST_ASSERT_EQUAL(pv.type, JBV_F64);
-  IW_TEST_ASSERT_DOUBLE_EQUAL(pv.vf64, 2.5, 0.0001);
+  struct {
+    struct jbl_plain_value pv;
+    uint32_t guard;
+  } copy = { .guard = 0x12345678U };
+  jbl_node_as_plain_value(v, &copy.pv);
+  IW_TEST_ASSERT_EQUAL(copy.guard, 0x12345678U);
+  IW_TEST_ASSERT_EQUAL(copy.pv.type, JBV_F64);
+  IW_TEST_ASSERT_DOUBLE_EQUAL(copy.pv.vf64, 2.5, 0.0001);
 
   struct jbl_node *target;
   IW_TEST_ASSERT_EQUAL_FATAL(jbn_at(n, "/i", &target), 0);
-  jbl_plain_value_set_node(&pv, target);
+  jbl_plain_value_set_node(&copy.pv, target);
   IW_TEST_ASSERT_EQUAL(target->type, JBV_F64);
   IW_TEST_ASSERT_DOUBLE_EQUAL(target->vf64, 2.5, 0.0001);
   IW_TEST_ASSERT_STR_EQUAL(target->key, "i");
@@ -252,6 +261,8 @@ static void jbn_test1_get(void) {
 
 //--- Comparison
 
+static void _compare_paths(struct jbl_node *n1, struct jbl_node *n2);
+
 static void jbn_test1_compare(void) {
   struct iwpool *pool = iwpool_create_empty();
   IW_TEST_ASSERT_PTR_NOT_NULL_FATAL(pool);
@@ -302,6 +313,12 @@ static void jbn_test1_compare(void) {
   IW_TEST_ASSERT_NOT_EQUAL(jbn_compare_nodes(s, s2, &rc), 0);
   IW_TEST_ASSERT_NOT_EQUAL(jbn_compare_nodes(s2, s, &rc), 0);
 
+  _compare_paths(n1, n2);
+  iwpool_destroy(pool);
+}
+
+static void _compare_paths(struct jbl_node *n1, struct jbl_node *n2) {
+  iwrc rc = 0;
   // Path based comparison
   IW_TEST_ASSERT_EQUAL(jbn_path_compare(n1, n2, "/a", 0, &rc), 0);
   IW_TEST_ASSERT_EQUAL(rc, 0);
@@ -341,15 +358,13 @@ static void jbn_test1_compare(void) {
   IW_TEST_ASSERT_EQUAL(jbn_path_compare_bool(n1, "/b/2/x", true, &rc), 0);
   IW_TEST_ASSERT_NOT_EQUAL(jbn_path_compare_bool(n1, "/b/2/x", false, &rc), 0);
   IW_TEST_ASSERT_EQUAL(jbn_path_compare_bool(n1, "/zzz", true, &rc), -2);
-
-  iwpool_destroy(pool);
 }
 
 //--- Traversal
 
 struct visit_log {
   struct iwxstr *xstr;
-  char          *skip_key;
+  char *skip_key;
 };
 
 static jbn_visitor_cmd_t _visit_logger(

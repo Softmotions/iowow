@@ -238,7 +238,11 @@ IW_EXPORT WUR iwrc jbl_init(void);
 
 IW_EXTERN_C_END;
 
+#ifndef IWJBN_H
 #include "iwjbn.h"
+#endif
+#ifndef IWJBL_H
 #include "iwjbl.h"
+#endif
 
 #endif

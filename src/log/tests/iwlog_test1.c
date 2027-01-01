@@ -1,4 +1,4 @@
-//
+// Check error packing and log output using the platform errno value.
 /**************************************************************************************************
  * IOWOW library
  *
@@ -26,14 +26,16 @@
  *************************************************************************************************/
 
 
-#include "iwcfg.h"
+#include "basedefs.h"
+#include <errno.h>
+#include <stdint.h>
+#include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
 #include "iwtests.h"
 
 #include "iwlog.h"
-#include "iwutils.h"
 
 int init_suite(void) {
   int rc = iwlog_init();
@@ -55,9 +57,9 @@ void iwlog_test2(void) {
   size_t sz;
   char fname[] = "iwlog_test1_XXXXXX";
   int fd = mkstemp(fname);
-  IW_TEST_ASSERT_TRUE(fd != 1);
+  IW_TEST_ASSERT_TRUE_FATAL(fd >= 0 && fd != 1);
   FILE *out = fdopen(fd, "w");
-  IW_TEST_ASSERT_PTR_NOT_NULL(out);
+  IW_TEST_ASSERT_PTR_NOT_NULL_FATAL(out);
 
   fprintf(stderr, "Redirecting log to: %s" IW_LINE_SEP, fname);
 
@@ -86,9 +88,10 @@ void iwlog_test2(void) {
 
   IW_TEST_ASSERT_PTR_NOT_NULL(strstr(buf, "7fa79c75beac413d83f35ffb6bf571b9"));
   IW_TEST_ASSERT_PTR_NOT_NULL(strstr(buf, "7e94f7214af64513b30ab4df3f62714aC"));
-  IW_TEST_ASSERT_PTR_NOT_NULL(strstr(buf,
-                                "DEBUG 70001|2|0|Error with expected errno "
-                                "status set. (IW_ERROR_ERRNO)|"));
+  char expected[128];
+  snprintf(expected, sizeof(expected), "DEBUG 70001|%d|0|Error with expected errno status set. (IW_ERROR_ERRNO)|",
+           ENOENT);
+  IW_TEST_ASSERT_PTR_NOT_NULL(strstr(buf, expected));
   IW_TEST_ASSERT_PTR_NOT_NULL(strstr(buf, "ERRNO Message"));
   IW_TEST_ASSERT_PTR_NOT_NULL(strstr(buf, "ERROR iwlog_test1.c:"));
 
@@ -107,4 +110,3 @@ static const struct iw_test_case cases[] = {
 int main(int argc, char *argv[]) {
   return iw_test_run(argc, argv, IW_TEST_SUITE("iwlog_test1", cases, init_suite, 0));
 }
-

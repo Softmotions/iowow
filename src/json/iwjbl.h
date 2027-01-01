@@ -45,7 +45,9 @@
  * @see iwjbn.h, iwjson.h
  */
 
+#ifndef IWJSON_H
 #include "iwjson.h"
+#endif
 #include "iwpool.h"
 
 #include <binnc.h>

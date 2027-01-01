@@ -359,3 +359,16 @@ names. The `libwinpthread-1.dll` path depends on the MinGW-w64 distribution
 (`/usr/x86_64-w64-mingw32/bin/libwinpthread-1.dll` on Debian/Ubuntu). The
 `fork()`-based `iwkv_test11`/`iwkv_test12` suites are not built on Windows.
 See the [README](README.md#windows-mingw64) for the Windows build instructions.
+
+## Emscripten wasm32
+
+Build the static library with Emscripten and run the portable suites in Node.js.
+
+```sh
+IOWOW_RUN_TESTS=1 ./build.sh --toolchain=toolchains/emscripten-wasm32.autark -H autark-cache/wasm32
+```
+
+The suites cover JSON, logging, regular expressions and single-threaded utilities.
+Tests requiring native file mappings, IWKV, worker threads or the concurrent JSON
+registry run on native platforms. Use `pkg-config --static --libs libiowow` at
+link time to retain full `long double` formatting without enabling pthreads.

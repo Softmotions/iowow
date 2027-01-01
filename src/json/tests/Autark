@@ -6,7 +6,9 @@ cc {
     jbn_test1.c
     jbn_test2.c
     iwjser_test1.c
-    iwjsreg_test1.c
+    if { !defined { SYSTEM_EMSCRIPTEN }
+      iwjsreg_test1.c
+    }
   }
   ${CFLAGS_TESTS}
 }
@@ -15,16 +17,29 @@ foreach {
   OBJ
   ${CC_OBJS}
   run {
-    exec { ${CC} ${OBJ} ${LDFLAGS_TEST} -o %{${OBJ}} }
-    consumes { ${LIBIOWOW_A} ${OBJ} }
+    exec {
+      ${CC} ${OBJ} ${LDFLAGS_TEST}
+      if { defined { SYSTEM_EMSCRIPTEN }
+        set { _ --embed-file ^{SS{data} @data} }
+      }
+      -o %{${OBJ}}
+    }
+    consumes {
+      ${LIBIOWOW_A} ${OBJ}
+      if { defined { SYSTEM_EMSCRIPTEN }
+        SS{data}
+      }
+    }
     produces { %{${OBJ}} }
   }
 }
 
 if { ${IOWOW_RUN_TESTS}
-  run {
-    shell { ln -sf SS{data} CC{} }
-    produces { CC{data} }
+  if { !defined { SYSTEM_EMSCRIPTEN }
+    run {
+      shell { ln -sf SS{data} CC{} }
+      produces { CC{data} }
+    }
   }
   foreach {
     OBJ

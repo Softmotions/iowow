@@ -152,7 +152,12 @@ typedef int HANDLE;
 
 #define IW_ERROR_START 70000
 
+#ifdef __EMSCRIPTEN__
+// Binary128 needs up to 36 significant digits plus sign, point and exponent.
+#define IWNUMBUF_SIZE 48
+#else
 #define IWNUMBUF_SIZE 32
+#endif
 
 #ifdef _WIN32
 #define IW_PATH_CHR '\\'
@@ -416,7 +421,7 @@ typedef int HANDLE;
 #include <stddef.h>
 #include <stdbool.h>
 #include <sys/types.h>
-#include <errno.h>
+#include <errno.h> // IWYU pragma: keep
 
 #ifdef _WIN32
 typedef _locale_t locale_t;

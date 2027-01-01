@@ -28,7 +28,13 @@ option { ENABLE_DEBINFO           Generate debuginfo even in release mode }
 
 set {
   META_REVISION
-  @{ git rev-parse --short HEAD }
+  in-sources { @{ sh -c 'test -e .git && git rev-parse --short HEAD || echo archive' } }
+}
+
+if { defined { SYSTEM_EMSCRIPTEN }
+  if { or { ${IOWOW_BUILD_SHARED_LIBS} ${IWKV_RUN_PERF} ${IWKV_RUN_FUZZ} }
+    error { Emscripten requires a static build without IWKV perf or fuzz targets }
+  }
 }
 
 env {
@@ -142,6 +148,9 @@ set {
   if { defined { SYSTEM_LINUX }
     # Needed by Linux in order to use nftw() but fail to build on FreeBSD due to __BSD_VISIBLE define state.
     -D_XOPEN_SOURCE=700
+  }
+  if { defined { SYSTEM_EMSCRIPTEN }
+    -D_GNU_SOURCE
   }
   if { defined { SYSTEM_DARWIN }
     -D_DARWIN_C_SOURCE

@@ -1,0 +1,15 @@
+toolchain {
+  id       { emscripten-wasm32 }
+  system   { emscripten }
+  arch     { wasm32 }
+  bits     { 32 }
+  endian   { little }
+  cc       { emcc }
+  cxx      { em++ }
+  ar       { emar }
+  ranlib   { emranlib }
+  strip    { emstrip }
+  host-cc  { cc }
+  host-cxx { c++ }
+  host-ar  { ar }
+}
