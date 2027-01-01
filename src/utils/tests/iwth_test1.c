@@ -25,7 +25,7 @@ static int init_suite(void) {
 static void _cond_init(pthread_cond_t *cond) {
   pthread_condattr_t cattr;
   IW_TEST_ASSERT_EQUAL_FATAL(pthread_condattr_init(&cattr), 0);
-#if defined(IW_HAVE_CLOCK_MONOTONIC) && defined(IW_HAVE_PTHREAD_CONDATTR_SETCLOCK)
+#if defined(IW_HAVE_CLOCK_MONOTONIC) && defined(IW_HAVE_PTHREAD_CONDATTR_SETCLOCK) && !defined(_WIN32)
   IW_TEST_ASSERT_EQUAL_FATAL(pthread_condattr_setclock(&cattr, CLOCK_MONOTONIC), 0);
 #endif
   IW_TEST_ASSERT_EQUAL_FATAL(pthread_cond_init(cond, &cattr), 0);
@@ -40,8 +40,8 @@ static long _elapsed_ms(const struct timespec *start) {
 
 struct _watchdog_ctx {
   pthread_cond_t *cond;
-  long            delay_ms;
-  atomic_bool     done; ///< Set by the waiter when the watchdog is not needed anymore
+  long delay_ms;
+  atomic_bool done; ///< Set by the waiter when the watchdog is not needed anymore
 };
 
 /// Wakes up the condition variable waiters if the timed wait does not complete in time.
@@ -62,8 +62,8 @@ static void* _watchdog(void *arg) {
 
 static void test_iwth_cond_timed_wait_timeout(void) {
   pthread_mutex_t mtx = PTHREAD_MUTEX_INITIALIZER;
-  pthread_cond_t  cond;
-  pthread_t       watchdog;
+  pthread_cond_t cond;
+  pthread_t watchdog;
   struct timespec start;
   bool is_timeout = false;
 
@@ -92,8 +92,8 @@ static void test_iwth_cond_timed_wait_timeout(void) {
 
 static void test_iwth_cond_timed_wait_broadcast(void) {
   pthread_mutex_t mtx = PTHREAD_MUTEX_INITIALIZER;
-  pthread_cond_t  cond;
-  pthread_t       watchdog;
+  pthread_cond_t cond;
+  pthread_t watchdog;
   struct timespec start;
   bool is_timeout = true;
 

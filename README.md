@@ -81,8 +81,52 @@ IOWOW_BUILD_SHARED_LIBS=1 ./build.sh \
   --toolchain=toolchains/windows-x86_64.autark -H autark-cache/windows-x86_64
 ```
 
+### Testing under Wine
+
+Build the Windows test executables on Linux with the MinGW-w64 toolchain and run
+them on the build host through Wine:
+
+```sh
+AUTARK_TOOLCHAIN=toolchains/windows-x86_64.autark \
+  BUILD_TYPE=Debug IOWOW_BUILD_TESTS=1 \
+  ./build.sh -c -H autark-cache/windows-x86_64
+```
+
+The test executables are placed under `autark-cache/windows-x86_64/src/*/tests`.
+Copy the MinGW pthread runtime next to them and stage the data files used by the
+KV/JSON suites (Autark copies them automatically only for native
+`IOWOW_RUN_TESTS=1` runs):
+
+```sh
+find autark-cache/windows-x86_64/src -name '*.exe' -printf '%h\n' | sort -u |
+  while read -r d; do
+    cp /usr/x86_64-w64-mingw32/bin/libwinpthread-1.dll "$d/"
+  done
+cp src/kv/tests/*.ref src/kv/tests/garbage.data autark-cache/windows-x86_64/src/kv/tests/
+mkdir -p autark-cache/windows-x86_64/src/json/tests/data
+cp src/json/tests/data/* autark-cache/windows-x86_64/src/json/tests/data/
+```
+
+Run the suites from their own directories because many tests use relative file
+names:
+
+```sh
+export WINEPREFIX=/tmp/wineprefix WINEDEBUG=-all DISPLAY=
+wineserver -k || true
+find autark-cache/windows-x86_64/src -name '*.exe' | sort | while read -r exe; do
+  (cd "$(dirname "$exe")" && timeout 120 wine "./$(basename "$exe")") || echo "FAILED: $exe"
+done
+wineserver -k || true
+```
+
+Add `IOWOW_BUILD_SHARED_LIBS=1` to the build command to exercise the DLL build
+as well. On Windows the `fork()`-based crash tests `iwkv_test11` and
+`iwkv_test12` are not built, and the locale formatting case of `iwjser_test1`
+is skipped when no comma-decimal Windows locale is available.
+
 The toolchain descriptor can be extended with `runner { wine }` to let Autark
-run target probes on the build host.
+run configure probes on the build host; the test executables themselves are
+plain `.exe` files executed with `wine` as shown above.
 
 # Tests
 

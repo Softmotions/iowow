@@ -5,6 +5,7 @@
 #include "iwpool.h"
 #include "iwjson.h"
 #include "iwconv.h"
+#include "platform/iwp.h"
 
 #include <pthread.h>
 #include <errno.h>
@@ -312,7 +313,7 @@ iwrc iwjsreg_sync(struct iwjsreg *reg) {
     file = 0;
     RCN(finish, fclose(f));
   }
-  RCN(finish, rename(reg->path_tmp, reg->path));
+  RCC(rc, finish, iwp_rename_file(reg->path_tmp, reg->path));
   (void) _sync_dir(reg->path);
   reg->dirty = false;
 

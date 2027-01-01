@@ -327,3 +327,35 @@ IW_TEST_FILTER=reopen,walfuzz IOWOW_RUN_TESTS=1 ./build.sh -c
 A new test executable is listed in the `src/<module>/tests/Autark` file. The
 binaries and their logs are placed into `autark-cache/src/<module>/tests/`.
 See the [README](README.md#tests) for the project specific details.
+
+## Windows tests under Wine
+
+Windows test executables are cross-compiled with MinGW-w64 and can be executed
+on the build host through Wine. For `iowow`:
+
+```sh
+AUTARK_TOOLCHAIN=toolchains/windows-x86_64.autark \
+  BUILD_TYPE=Debug IOWOW_BUILD_TESTS=1 \
+  ./build.sh -c -H autark-cache/windows-x86_64
+
+find autark-cache/windows-x86_64/src -name '*.exe' -printf '%h\n' | sort -u |
+  while read -r d; do
+    cp /usr/x86_64-w64-mingw32/bin/libwinpthread-1.dll "$d/"
+  done
+cp src/kv/tests/*.ref src/kv/tests/garbage.data autark-cache/windows-x86_64/src/kv/tests/
+mkdir -p autark-cache/windows-x86_64/src/json/tests/data
+cp src/json/tests/data/* autark-cache/windows-x86_64/src/json/tests/data/
+
+export WINEPREFIX=/tmp/wineprefix WINEDEBUG=-all DISPLAY=
+wineserver -k || true
+find autark-cache/windows-x86_64/src -name '*.exe' | sort | while read -r exe; do
+  (cd "$(dirname "$exe")" && timeout 120 wine "./$(basename "$exe")") || echo "FAILED: $exe"
+done
+wineserver -k || true
+```
+
+Run each executable from its own directory because the tests use relative file
+names. The `libwinpthread-1.dll` path depends on the MinGW-w64 distribution
+(`/usr/x86_64-w64-mingw32/bin/libwinpthread-1.dll` on Debian/Ubuntu). The
+`fork()`-based `iwkv_test11`/`iwkv_test12` suites are not built on Windows.
+See the [README](README.md#windows-mingw64) for the Windows build instructions.

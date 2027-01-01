@@ -195,6 +195,7 @@ static uint32_t _iwu_crc32c_sw(const uint8_t *buf, int len, uint32_t crc) {
 }
 
 #if defined(IWU_CRC32_X86)
+
 /// SSE4.2 accelerated CRC-32C.
 /// Compiled with the `sse4.2` target attribute so that the translation unit
 /// itself does not have to be built with `-msse4.2`. The caller must ensure the
@@ -229,7 +230,9 @@ static uint32_t _iwu_crc32c_hw(const uint8_t *buf, int len, uint32_t crc) {
   }
   return crc;
 }
+
 #elif defined(IWU_CRC32_ARM)
+
 /// ARMv8 CRC extension accelerated CRC-32C.
 static uint32_t _iwu_crc32c_hw(const uint8_t *buf, int len, uint32_t crc) {
 #if defined(__BYTE_ORDER__) && (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
@@ -266,6 +269,7 @@ static uint32_t _iwu_crc32c_hw(const uint8_t *buf, int len, uint32_t crc) {
   return crc;
 #endif
 }
+
 #endif
 
 /// Compute the CRC-32C (Castagnoli) checksum of @a buf.
@@ -291,6 +295,7 @@ uint32_t iwu_crc32(const uint8_t *buf, int len, uint32_t init) {
 }
 
 #ifdef IW_TESTS
+
 uint32_t iwu_crc32_sw(const uint8_t *buf, int len, uint32_t init) {
   return _iwu_crc32c_sw(buf, len, init);
 }
@@ -312,6 +317,7 @@ bool iwu_crc32_hw_available(void) {
   return false;
 #endif
 }
+
 #endif
 
 char* iwu_replace_char(char *data, char sch, char rch) {
@@ -393,6 +399,39 @@ char* iwu_file_read_as_buf_max(const char *path, ssize_t len_max, size_t *out_le
   }
 
   char buf[8192];
+#ifdef _WIN32
+  HANDLE fh = CreateFileA(
+    path, GENERIC_READ,
+    FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+    0, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0);
+  if (fh == INVALID_HANDLE_VALUE) {
+    iwxstr_destroy(xstr);
+    return 0;
+  }
+  while (len_max != 0) {
+    DWORD to_read = sizeof(buf);
+    if (len_max > -1 && (size_t) len_max < to_read) {
+      to_read = (DWORD) len_max;
+    }
+    if (!to_read) {
+      break;
+    }
+    DWORD rb = 0;
+    if (!ReadFile(fh, buf, to_read, &rb, 0)) {
+      goto error;
+    }
+    if (!rb) {
+      break;
+    }
+    if (len_max > -1) {
+      len_max -= (ssize_t) rb;
+    }
+    if (iwxstr_cat(xstr, buf, rb)) {
+      goto error;
+    }
+  }
+  CloseHandle(fh);
+#else
   int fd = open(path, O_RDONLY | O_CLOEXEC);
   if (fd < 0) {
     iwxstr_destroy(xstr);
@@ -421,11 +460,16 @@ char* iwu_file_read_as_buf_max(const char *path, ssize_t len_max, size_t *out_le
   }
 
   close(fd);
+#endif
   *out_len = iwxstr_size(xstr);
   return iwxstr_destroy_keep_ptr(xstr);
 
 error:
+#ifdef _WIN32
+  CloseHandle(fh);
+#else
   close(fd);
+#endif
   *out_len = 0;
   iwxstr_destroy(xstr);
   return 0;

@@ -211,6 +211,32 @@ static iwrc _exfile_initmmap_lw(struct iwfs_ext *f) {
   return rc;
 }
 
+#ifdef _WIN32
+
+/// Windows does not allow truncating a file while it has active mapped views.
+static iwrc _exfile_unmap_all_lw(struct iwfs_ext *f) {
+  struct iwfs_ext_impl *impl = f->impl;
+  struct mmapslot *s = impl->mmslots;
+  while (s) {
+    if (s->len) {
+      if (s->mmap && (s->mmap != MAP_FAILED)) {
+        if (  !(s->mmopts & IWFS_MMAP_PRIVATE)
+           && (msync(s->mmap, s->len, 0) == -1)) {
+          return iwrc_set_errno(IW_ERROR_ERRNO, errno);
+        }
+        if (munmap(s->mmap, s->len) == -1) {
+          return iwrc_set_errno(IW_ERROR_ERRNO, errno);
+        }
+      }
+      s->len = 0;
+    }
+    s = s->next;
+  }
+  return 0;
+}
+
+#endif
+
 static iwrc _exfile_truncate_lw(struct iwfs_ext *f, off_t size) {
   assert(f && f->impl);
   iwrc rc = 0;
@@ -248,8 +274,14 @@ static iwrc _exfile_truncate_lw(struct iwfs_ext *f, off_t size) {
     }
     if (!rsh) {
       impl->fsize = (uint64_t) size;
+#ifdef _WIN32
+      RCC(rc, truncfail, _exfile_unmap_all_lw(f));
+      RCC(rc, truncfail, iwp_ftruncate(impl->fh, size));
+      RCC(rc, truncfail, _exfile_initmmap_lw(f));
+#else
       RCC(rc, truncfail, _exfile_initmmap_lw(f));
       RCC(rc, truncfail, iwp_ftruncate(impl->fh, size));
+#endif
     }
   }
   return rc;
@@ -439,8 +471,8 @@ static iwrc _exfile_copy(struct iwfs_ext *f, off_t off, size_t siz, off_t noff) 
   } else {
     IWRC(impl->file.copy(&impl->file, off, siz, noff), rc);
   }
-finish:
-  IWRC(_exfile_unlock(f), rc);
+  finish
+  : IWRC(_exfile_unlock(f), rc);
   return rc;
 }
 
@@ -602,8 +634,8 @@ static iwrc _exfile_add_mmap_lw(struct iwfs_ext *f, off_t off, size_t maxlen, iw
       s->prev = ns;
     }
   }
-  finish
-  : if (rc) {
+finish:
+  if (rc) {
     if (ns) {
       if (impl->mmslots == ns) {
         impl->mmslots = 0;

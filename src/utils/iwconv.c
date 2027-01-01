@@ -483,7 +483,8 @@ static iw_c_locale_t _iwc_locale(void) {
       __sync_bool_compare_and_swap(&_iwc_locale_status, _IWC_LOCALE_BUSY, _IWC_LOCALE_READY);
     } else {
       // Another thread is creating the locale, the initialization is instantaneous
-      while (!__sync_bool_compare_and_swap(&_iwc_locale_status, _IWC_LOCALE_READY, _IWC_LOCALE_READY)) { }
+      while (!__sync_bool_compare_and_swap(&_iwc_locale_status, _IWC_LOCALE_READY, _IWC_LOCALE_READY)) {
+      }
     }
   }
   return _iwc_locale_handle;
@@ -491,14 +492,14 @@ static iw_c_locale_t _iwc_locale(void) {
 
 // Powers of ten which are exactly representable as double
 static const double _iwc_pow10[] = {
-  1e0,  1e1,  1e2,  1e3,  1e4,  1e5,  1e6,  1e7,
-  1e8,  1e9,  1e10, 1e11, 1e12, 1e13, 1e14, 1e15,
+  1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7,
+  1e8, 1e9, 1e10, 1e11, 1e12, 1e13, 1e14, 1e15,
   1e16, 1e17, 1e18, 1e19, 1e20, 1e21, 1e22
 };
 
-#define _IWC_POW10_MAX  ((int) (sizeof(_iwc_pow10) / sizeof(_iwc_pow10[0])) - 1)
-#define _IWC_MANT_MAX   ((uint64_t) 1 << 53) // Largest integer exactly representable as double
-#define _IWC_EXP_LIMIT  1000                 // Exponent overflow guard
+#define _IWC_POW10_MAX ((int) (sizeof(_iwc_pow10) / sizeof(_iwc_pow10[0])) - 1)
+#define _IWC_MANT_MAX  ((uint64_t) 1 << 53) // Largest integer exactly representable as double
+#define _IWC_EXP_LIMIT 1000                 // Exponent overflow guard
 
 /**
  * Fast path for the decimal numbers: `[-]digits[.digits][(e|E)[+|-]digits]`.
@@ -584,7 +585,7 @@ static bool _iwc_strtod_fast(const char *str, double *out, char **end) {
     if ((*p < '0') || (*p > '9')) {
       return false; // Incomplete exponent, strtod() will stop before `e`
     }
-    for (; (*p >= '0') && (*p <= '9'); ++p) {
+    for ( ; (*p >= '0') && (*p <= '9'); ++p) {
       if (e > _IWC_EXP_LIMIT) {
         return false;
       }
@@ -626,12 +627,286 @@ static bool _iwc_strtod_fast(const char *str, double *out, char **end) {
   return true;
 }
 
+#if defined(_WIN32) && defined(__MINGW32__)
+
+static int _iwc_hex_char(char c) {
+  if ((c >= '0') && (c <= '9')) {
+    return c - '0';
+  }
+  if ((c >= 'a') && (c <= 'f')) {
+    return c - 'a' + 10;
+  }
+  if ((c >= 'A') && (c <= 'F')) {
+    return c - 'A' + 10;
+  }
+  return -1;
+}
+
+static int _iwc_ascii_lower(char c) {
+  return ((c >= 'A') && (c <= 'Z')) ? (c - 'A' + 'a') : c;
+}
+
+/**
+ * Parses C99 special floating point forms (`inf`, `infinity`, `nan(...)` and
+ * hexadecimal floats) which MSVCRT `_strtod_l()` does not support.
+ */
+static bool _iwc_parse_special_f64(const char *str, char **end, long double *out) {
+  const char *p = str;
+  while (iwchars_is_space(*p)) {
+    ++p;
+  }
+  int sign = 1;
+  if (*p == '-') {
+    sign = -1;
+    ++p;
+  } else if (*p == '+') {
+    ++p;
+  }
+  if ((_iwc_ascii_lower(p[0]) == 'i') && (_iwc_ascii_lower(p[1]) == 'n') && (_iwc_ascii_lower(p[2]) == 'f')) {
+    p += 3;
+    if (  (_iwc_ascii_lower(p[0]) == 'i') && (_iwc_ascii_lower(p[1]) == 'n')
+       && (_iwc_ascii_lower(p[2]) == 'i') && (_iwc_ascii_lower(p[3]) == 't')
+       && (_iwc_ascii_lower(p[4]) == 'y')) {
+      p += 5;
+    }
+    *out = (sign < 0) ? -INFINITY : INFINITY;
+    *end = (char*) p;
+    return true;
+  }
+  if ((_iwc_ascii_lower(p[0]) == 'n') && (_iwc_ascii_lower(p[1]) == 'a') && (_iwc_ascii_lower(p[2]) == 'n')) {
+    p += 3;
+    if (*p == '(') {
+      const char *q = p + 1;
+      while (  (*q >= '0' && *q <= '9') || (*q >= 'a' && *q <= 'z')
+            || (*q >= 'A' && *q <= 'Z') || *q == '_') {
+        ++q;
+      }
+      if (*q == ')') {
+        p = q + 1;
+      }
+    }
+    *out = (sign < 0) ? -NAN : NAN;
+    *end = (char*) p;
+    return true;
+  }
+  if ((p[0] == '0') && ((p[1] == 'x') || (p[1] == 'X'))) {
+    const char *q = p + 2;
+    long double mant = 0;
+    int frac_digits = 0;
+    int ndigits = 0;
+    int d;
+    while ((d = _iwc_hex_char(*q)) >= 0) {
+      mant = mant * 16.0L + d;
+      ++ndigits;
+      ++q;
+    }
+    if (*q == '.') {
+      const char *fp = q + 1;
+      while ((d = _iwc_hex_char(*fp)) >= 0) {
+        mant = mant * 16.0L + d;
+        ++ndigits;
+        ++frac_digits;
+        ++fp;
+      }
+      q = fp;
+    }
+    if (!ndigits) {
+      return false; // `0x` alone is parsed as `0` by strtod()
+    }
+    int exp2 = 0;
+    if ((*q == 'p') || (*q == 'P')) {
+      const char *ep = q + 1;
+      int esign = 1;
+      if (*ep == '-') {
+        esign = -1;
+        ++ep;
+      } else if (*ep == '+') {
+        ++ep;
+      }
+      if ((*ep >= '0') && (*ep <= '9')) {
+        int e = 0;
+        while ((*ep >= '0') && (*ep <= '9')) {
+          if (e < 1000000) {
+            e = e * 10 + (*ep - '0');
+          }
+          ++ep;
+        }
+        exp2 = esign * e;
+        q = ep;
+      }
+    }
+    *out = (sign < 0 ? -1.0L : 1.0L) * ldexpl(mant, exp2 - 4 * frac_digits);
+    *end = (char*) q;
+    return true;
+  }
+  return false;
+}
+
+static bool _iwc_has_long_double_fmt(const char *fmt) {
+  for (const char *p = fmt; *p; ++p) {
+    if (*p != '%') {
+      continue;
+    }
+    ++p;
+    if (*p == '%') {
+      continue;
+    }
+    while (*p && strchr("-+ #0'", *p)) ++p;
+    if (*p == '*') {
+      ++p;
+    } else {
+      while ((*p >= '0') && (*p <= '9')) ++p;
+    }
+    if (*p == '.') {
+      ++p;
+      if (*p == '*') {
+        ++p;
+      } else {
+        while ((*p >= '0') && (*p <= '9')) ++p;
+      }
+    }
+    while (*p == 'h' || *p == 'l' || *p == 'L' || *p == 'j' || *p == 'z' || *p == 't' || *p == 'q') {
+      if (*p == 'L') {
+        return true;
+      }
+      ++p;
+    }
+  }
+  return false;
+}
+
+static void _iwc_norm_decimal(char *buf, const char *dp) {
+  if (!buf || !dp || !*dp || (dp[0] == '.' && !dp[1])) {
+    return;
+  }
+  const size_t dplen = strlen(dp);
+  if (dplen == 1) {
+    const char c = dp[0];
+    if (c == '.') {
+      return;
+    }
+    for (char *p = buf; *p; ++p) {
+      if (*p == c) {
+        *p = '.';
+      }
+    }
+    return;
+  }
+  char *p = buf;
+  while ((p = strstr(p, dp))) {
+    *p = '.';
+    memmove(p + 1, p + dplen, strlen(p + dplen) + 1);
+    ++p;
+  }
+}
+
+static long double _iwc_strtold_c_mingw(const char *str, char **end) {
+  char *ep = 0;
+  long double lv;
+  if (_iwc_parse_special_f64(str, &ep, &lv)) {
+    if (end) {
+      *end = ep;
+    }
+    return lv;
+  }
+  const struct lconv *lc = localeconv();
+  const char *dp = lc ? lc->decimal_point : ".";
+  if (!dp || !*dp || (dp[0] == '.' && !dp[1])) {
+    return __mingw_strtold(str, end);
+  }
+  // Normalize the C locale decimal point to the current locale for MinGW strtold()
+  const char *p = str;
+  while (iwchars_is_space(*p)) ++p;
+  if (*p == '-' || *p == '+') {
+    ++p;
+  }
+  const char *digits_start = p;
+  while ((*p >= '0') && (*p <= '9')) ++p;
+  bool has_digits = p > digits_start;
+  const char *dot = 0;
+  if (*p == '.') {
+    dot = p;
+    ++p;
+    const char *fp = p;
+    while ((*p >= '0') && (*p <= '9')) ++p;
+    if (p > fp) {
+      has_digits = true;
+    }
+  }
+  if (!has_digits) {
+    return __mingw_strtold(str, end);
+  }
+  if ((*p == 'e') || (*p == 'E')) {
+    const char *ep = p + 1;
+    if (*ep == '-' || *ep == '+') {
+      ++ep;
+    }
+    if ((*ep >= '0') && (*ep <= '9')) {
+      while ((*ep >= '0') && (*ep <= '9')) ++ep;
+      p = ep;
+    }
+  }
+  const size_t len = (size_t) (p - str);
+  const size_t dplen = strlen(dp);
+  char *copy = malloc(len + dplen + 1);
+  if (!copy) {
+    return __mingw_strtold(str, end);
+  }
+  if (!dot) {
+    memcpy(copy, str, len);
+    copy[len] = 0;
+    char *ep2 = 0;
+    long double rv = __mingw_strtold(copy, &ep2);
+    if (end) {
+      *end = (char*) str + (ep2 - copy);
+    }
+    free(copy);
+    return rv;
+  }
+  const size_t dot_off = (size_t) (dot - str);
+  memcpy(copy, str, dot_off);
+  memcpy(copy + dot_off, dp, dplen);
+  memcpy(copy + dot_off + dplen, dot + 1, len - dot_off - 1);
+  copy[len - 1 + dplen] = 0;
+  char *ep2 = 0;
+  long double rv = __mingw_strtold(copy, &ep2);
+  if (end) {
+    size_t consumed = (size_t) (ep2 - copy);
+    if (consumed > dot_off) {
+      consumed -= (dplen - 1);
+    }
+    *end = (char*) str + consumed;
+  }
+  free(copy);
+  return rv;
+}
+
+#endif
+
 double iw_strtod_c(const char *str, char **end) {
   double d;
   if (_iwc_strtod_fast(str, &d, end)) {
     return d;
   }
-#ifdef _WIN32
+#if defined(_WIN32) && defined(__MINGW32__)
+  {
+    const struct lconv *lc = localeconv();
+    const char *dp = lc ? lc->decimal_point : ".";
+    if (!dp || !*dp || (dp[0] == '.' && !dp[1])) {
+      return __mingw_strtod(str, end);
+    }
+    char *ep = 0;
+    long double lv;
+    if (_iwc_parse_special_f64(str, &ep, &lv)) {
+      if (end) {
+        *end = ep;
+      }
+      return (double) lv;
+    }
+  }
+  iw_c_locale_t cl = _iwc_locale();
+  return cl ? _strtod_l(str, end, cl) : strtod(str, end);
+#elif defined(_WIN32)
   iw_c_locale_t cl = _iwc_locale();
   return cl ? _strtod_l(str, end, cl) : strtod(str, end);
 #else
@@ -649,8 +924,12 @@ double iw_strtod_c(const char *str, char **end) {
 
 long double iw_strtold_c(const char *str, char **end) {
 #ifdef _WIN32
+#ifdef __MINGW32__
+  return _iwc_strtold_c_mingw(str, end);
+#else
   iw_c_locale_t cl = _iwc_locale();
   return cl ? (long double) _strtod_l(str, end, cl) : (long double) strtod(str, end);
+#endif
 #else
   iw_c_locale_t cl = _iwc_locale(), prev = (locale_t) 0;
   if (cl) {
@@ -669,12 +948,31 @@ int iw_snprintf_c(char *buf, size_t size, const char *format, ...) {
   int ret;
   va_start(ap, format);
 #ifdef _WIN32
+#ifdef __MINGW32__
+  if (_iwc_has_long_double_fmt(format)) {
+    ret = vsnprintf(buf, size, format, ap);
+    if (ret > 0 && size > 0) {
+      const struct lconv *lc = localeconv();
+      if (lc && lc->decimal_point) {
+        _iwc_norm_decimal(buf, lc->decimal_point);
+      }
+    }
+  } else {
+    iw_c_locale_t cl = _iwc_locale();
+    if (cl) {
+      ret = _vsnprintf_l(buf, size, format, cl, ap);
+    } else {
+      ret = vsnprintf(buf, size, format, ap);
+    }
+  }
+#else
   iw_c_locale_t cl = _iwc_locale();
   if (cl) {
     ret = _vsnprintf_l(buf, size, format, cl, ap);
   } else {
     ret = vsnprintf(buf, size, format, ap);
   }
+#endif
 #else
   iw_c_locale_t cl = _iwc_locale(), prev = (locale_t) 0;
   if (cl) {

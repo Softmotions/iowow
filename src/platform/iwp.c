@@ -340,6 +340,20 @@ finish:
 }
 
 iwrc iwp_rename_file(const char *src, const char *dst) {
+#ifdef _WIN32
+  DWORD err = 0;
+  for (int i = 0; i < 100; ++i) {
+    if (MoveFileExA(src, dst, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH | MOVEFILE_COPY_ALLOWED)) {
+      return 0;
+    }
+    err = GetLastError();
+    if (err != ERROR_ACCESS_DENIED && err != ERROR_SHARING_VIOLATION) {
+      break;
+    }
+    Sleep(1);
+  }
+  return iwrc_set_werror(IW_ERROR_IO_ERRNO, err);
+#else
   if (rename(src, dst) == -1) {
     if (errno == EXDEV) {
       int rc = iwp_copy_file(src, dst);
@@ -352,4 +366,5 @@ iwrc iwp_rename_file(const char *src, const char *dst) {
     }
   }
   return 0;
+#endif
 }

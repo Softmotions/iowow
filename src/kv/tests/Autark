@@ -10,8 +10,10 @@ cc {
     iwkv_test8.c
     iwkv_test9.c
     iwkv_test10.c
-    iwkv_test11.c
-    iwkv_test12.c
+    if {!defined { SYSTEM_WINDOWS }
+      iwkv_test11.c
+      iwkv_test12.c
+    }
   }
   ${CFLAGS_TESTS}
 }

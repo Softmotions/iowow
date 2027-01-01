@@ -224,12 +224,14 @@ static void _iwjsreg_exact_keys(void) {
   rc = iwjsreg_get_str(reg, "key", &sv);
   IW_TEST_ASSERT_EQUAL_FATAL(rc, 0);
   IW_TEST_ASSERT_STR_EQUAL(sv, "v");
-  free(sv); sv = 0;
+  free(sv);
+  sv = 0;
 
   rc = iwjsreg_get_str(reg, "key2", &sv);
   IW_TEST_ASSERT_EQUAL_FATAL(rc, 0);
   IW_TEST_ASSERT_STR_EQUAL(sv, "v2");
-  free(sv); sv = 0;
+  free(sv);
+  sv = 0;
 
   rc = iwjsreg_get_i64(reg, "n", &iv);
   IW_TEST_ASSERT_EQUAL_FATAL(rc, 0);
@@ -261,7 +263,8 @@ static void _iwjsreg_exact_keys(void) {
   rc = iwjsreg_get_str(reg, "key2", &sv);
   IW_TEST_ASSERT_EQUAL_FATAL(rc, 0);
   IW_TEST_ASSERT_STR_EQUAL(sv, "v2");
-  free(sv); sv = 0;
+  free(sv);
+  sv = 0;
 
   rc = iwjsreg_close(&reg);
   IW_TEST_ASSERT_EQUAL_FATAL(rc, 0);
@@ -550,7 +553,11 @@ static void _iwjsreg_atomic_concurrent(void) {
 static void _iwjsreg_nested_path(void) {
   const char *dir = "iwjsreg_nested";
   const char *path = "iwjsreg_nested/reg.dat";
+#ifdef _WIN32
+  mkdir(dir);
+#else
   mkdir(dir, 0777);
+#endif
   unlink(path);
 
   struct iwjsreg *reg;
@@ -601,7 +608,8 @@ static void _iwjsreg_empty_string(void) {
   rc = iwjsreg_get_str(reg, "empty", &sv);
   IW_TEST_ASSERT_EQUAL_FATAL(rc, 0);
   IW_TEST_ASSERT_STR_EQUAL(sv, "");
-  free(sv); sv = 0;
+  free(sv);
+  sv = 0;
 
   rc = iwjsreg_at_str(reg, "/empty", &sv);
   IW_TEST_ASSERT_EQUAL_FATAL(rc, 0);
@@ -667,7 +675,6 @@ static void _iwjsreg_replace_root(void) {
   IW_TEST_ASSERT_EQUAL_FATAL(rc, 0);
 }
 
-
 // Value accessors by path and the integer counter.
 static void _iwjsreg_at_inc(void) {
   const char *path = "iwjsreg_at_inc.dat";
@@ -722,10 +729,12 @@ static void _iwjsreg_at_inc(void) {
   IW_TEST_ASSERT_EQUAL(bv, true);
   IW_TEST_ASSERT_EQUAL_FATAL(iwjsreg_at_str(reg, "/m/s", &sv), 0);
   IW_TEST_ASSERT_STR_EQUAL(sv, "str");
-  free(sv); sv = 0;
+  free(sv);
+  sv = 0;
   IW_TEST_ASSERT_EQUAL_FATAL(iwjsreg_at_str(reg, "/m/s2", &sv), 0);
   IW_TEST_ASSERT_STR_EQUAL(sv, "abc");
-  free(sv); sv = 0;
+  free(sv);
+  sv = 0;
 
   // Numeric conversions
   IW_TEST_ASSERT_EQUAL_FATAL(iwjsreg_at_i64(reg, "/m/f", &iv), 0);
@@ -736,10 +745,12 @@ static void _iwjsreg_at_inc(void) {
   IW_TEST_ASSERT_EQUAL(bv, true);
   IW_TEST_ASSERT_EQUAL_FATAL(iwjsreg_at_str(reg, "/m/i", &sv), 0);
   IW_TEST_ASSERT_STR_EQUAL(sv, "-7");
-  free(sv); sv = 0;
+  free(sv);
+  sv = 0;
   IW_TEST_ASSERT_EQUAL_FATAL(iwjsreg_at_str(reg, "/m/b", &sv), 0);
   IW_TEST_ASSERT_STR_EQUAL(sv, "true");
-  free(sv); sv = 0;
+  free(sv);
+  sv = 0;
 
   // String to number conversion
   IW_TEST_ASSERT_EQUAL_FATAL(iwjsreg_merge_str(reg, "/m/num", "42", -1), 0);
@@ -761,7 +772,8 @@ static void _iwjsreg_at_inc(void) {
   IW_TEST_ASSERT_EQUAL(bv, false);
   IW_TEST_ASSERT_EQUAL_FATAL(iwjsreg_at_str(reg, "/nul", &sv), 0);
   IW_TEST_ASSERT_STR_EQUAL(sv, "null");
-  free(sv); sv = 0;
+  free(sv);
+  sv = 0;
 
   // Containers are not convertible to scalars
   IW_TEST_ASSERT_EQUAL(iwjsreg_at_i64(reg, "/obj", &iv), IW_ERROR_TYPE_NOT_COMPATIBLE);
@@ -780,13 +792,16 @@ static void _iwjsreg_at_inc(void) {
   IW_TEST_ASSERT_EQUAL_FATAL(iwjsreg_set_bool(reg, "topb", false), 0);
   IW_TEST_ASSERT_EQUAL_FATAL(iwjsreg_get_str(reg, "topi", &sv), 0);
   IW_TEST_ASSERT_STR_EQUAL(sv, "12");
-  free(sv); sv = 0;
+  free(sv);
+  sv = 0;
   IW_TEST_ASSERT_EQUAL_FATAL(iwjsreg_get_str(reg, "topb", &sv), 0);
   IW_TEST_ASSERT_STR_EQUAL(sv, "false");
-  free(sv); sv = 0;
+  free(sv);
+  sv = 0;
   IW_TEST_ASSERT_EQUAL_FATAL(iwjsreg_get_str(reg, "nul", &sv), 0);
   IW_TEST_ASSERT_STR_EQUAL(sv, "null");
-  free(sv); sv = 0;
+  free(sv);
+  sv = 0;
   IW_TEST_ASSERT_EQUAL(iwjsreg_get_str(reg, "arr", &sv), IW_ERROR_TYPE_NOT_COMPATIBLE);
   IW_TEST_ASSERT_EQUAL(iwjsreg_get_str(reg, "obj", &sv), IW_ERROR_TYPE_NOT_COMPATIBLE);
   IW_TEST_ASSERT_PTR_NULL(sv);
@@ -796,11 +811,13 @@ static void _iwjsreg_at_inc(void) {
   IW_TEST_ASSERT_EQUAL_FATAL(iwjsreg_merge_f64(reg, "/m/small", 0.000006), 0);
   IW_TEST_ASSERT_EQUAL_FATAL(iwjsreg_at_str(reg, "/m/small", &sv), 0);
   IW_TEST_ASSERT_STR_EQUAL(sv, "0.000006");
-  free(sv); sv = 0;
+  free(sv);
+  sv = 0;
   IW_TEST_ASSERT_EQUAL_FATAL(iwjsreg_merge_f64(reg, "/m/finf", INFINITY), 0);
   IW_TEST_ASSERT_EQUAL_FATAL(iwjsreg_at_str(reg, "/m/finf", &sv), 0);
   IW_TEST_ASSERT_STR_EQUAL(sv, "null");
-  free(sv); sv = 0;
+  free(sv);
+  sv = 0;
 
   // Non standard true/false strings
   IW_TEST_ASSERT_EQUAL_FATAL(iwjsreg_merge_str(reg, "/m/bt", "true", -1), 0);
@@ -852,7 +869,8 @@ static void _iwjsreg_merge_variants(void) {
   IW_TEST_ASSERT_EQUAL_FATAL(iwjsreg_merge_str(reg, "/a/n/y", "two", -1), 0);
   IW_TEST_ASSERT_EQUAL_FATAL(iwjsreg_at_str(reg, "/a/n/y", &sv), 0);
   IW_TEST_ASSERT_STR_EQUAL(sv, "two");
-  free(sv); sv = 0;
+  free(sv);
+  sv = 0;
   IW_TEST_ASSERT_EQUAL_FATAL(iwjsreg_at_i64(reg, "/a/n/x", &iv), 0);
   IW_TEST_ASSERT_EQUAL(iv, 1);
   IW_TEST_ASSERT_EQUAL_FATAL(iwjsreg_at_i64(reg, "/a/arr/1", &iv), 0);
@@ -1025,4 +1043,3 @@ static const struct iw_test_case cases[] = {
 int main(int argc, char *argv[]) {
   return iw_test_run(argc, argv, IW_TEST_SUITE("iwjsreg", cases, init_suite, 0));
 }
-
