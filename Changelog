@@ -1,3 +1,14 @@
+2027-01-01 Anton Adamansky  <adamansky@gmail.com>  [v1.8.1]
+  * Fixed Windows numeric conversions and formatting: C99 special forms, long double precision and
+    locale-independent decimal separators in `iw_strtod_c()`, `iw_strtold_c()` and `iw_snprintf_c()`.
+  * Fixed atomic file replacement on Windows (`iwp_rename_file()` uses `MoveFileExA()` with retry);
+    `iwjsreg` now uses the platform rename helper.
+  * Fixed truncating memory-mapped files on Windows (`iwexfile` unmaps views before truncation) and
+    skipped unsupported `pthread_condattr_setclock()` in `iwal` and its test.
+  * `iwu_file_read_as_buf()`: open files with delete sharing on Windows for concurrent atomic replacement.
+  * Tests: skipped fork-based `iwkv_test11`/`iwkv_test12` on Windows; added Wine testing instructions to
+    README and TESTS.
+
 2027-01-01 Anton Adamansky  <adamansky@gmail.com>  [v1.8.0]
   * build: Added Windows (MinGW-w64) support, including `libiowow.dll` shared library builds.
   * Added Windows portability support: `iwu_strndup()`, `localtime_s()`, `fdatasync()`, `O_CLOEXEC`,
